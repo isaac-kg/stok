@@ -234,8 +234,7 @@ export function InviteDetailModal({
                 disabled={isUpdating}
               />
               <span>
-                I have read and agree to the constitution for this stokvel
-                (version {invite.constitution?.version}).
+                I have read and agree to the constitution for this stokvel.
               </span>
             </label>
           )}

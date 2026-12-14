@@ -279,11 +279,11 @@ export default function InviteMemberModal({
               <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-between">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="default"
                   className="w-full sm:w-auto"
                   onClick={() => setCreatedInvite(null)}
                 >
-                  Invite another
+                  Invite New Member
                 </Button>
                 <Button
                   className="w-full sm:w-auto"

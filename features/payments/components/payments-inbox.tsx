@@ -172,7 +172,6 @@ export function PaymentsInbox(): React.ReactElement {
     error: stokvelError,
   } = useFetchUserStokvelsQuery({
     searchTerm: "",
-    roleFilter: "all",
     page: 1,
     size: 50,
   });
