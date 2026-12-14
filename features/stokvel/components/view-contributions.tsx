@@ -30,6 +30,7 @@ import type {
   StokvelContribution,
 } from "../model/contribution-types";
 import {
+  useDeletePaymentProofMutation,
   useGetStokvelContributionsQuery,
   useReviewMonthlyContributionMutation,
   type StokvelContributionActivity,
@@ -89,10 +90,14 @@ function toContribution(
     amount: activity.amount,
     currency: "ZAR",
     periodLabel: formatPeriod(activity.month),
-    paymentDate: activity.paidAt,
+    paymentDate:
+      activity.paymentProof?.datePaid ?? activity.paymentProof?.createdAt,
     status,
     adminVerification,
-    verifiedAt: activity.paymentProof?.reviewedAt ?? undefined,
+    verifiedAt:
+      proofStatus === "paid"
+        ? activity.paymentProof?.reviewedAt ?? activity.paidAt
+        : undefined,
     verifiedByName: activity.paymentProof?.reviewedByName,
     verificationNote: activity.paymentProof?.note ?? undefined,
     receipts: activity.receipts,
@@ -176,6 +181,11 @@ function ContributionCard({
             ? `Paid ${formatDate(contribution.paymentDate)}`
             : "No payment date"}
         </p>
+        {contribution.verifiedAt && (
+          <p className="mt-1 text-xs text-slate-400">
+            Verified {formatDate(contribution.verifiedAt)}
+          </p>
+        )}
         <div className="mt-2">
           <VerificationPill status={contribution.adminVerification} />
         </div>
@@ -221,6 +231,8 @@ export default function StokvelContributions({
     error: contributionError,
   } = useGetStokvelContributionsQuery(id);
   const [reviewContribution] = useReviewMonthlyContributionMutation();
+  const [deletePaymentProof, { isLoading: isDeletingProof }] =
+    useDeletePaymentProofMutation();
 
   const stokvel = stokvelData?.stokvel;
   const contributions = useMemo(
@@ -279,6 +291,18 @@ export default function StokvelContributions({
     }
   }
 
+  async function handleDeleteProof(proofId: string): Promise<boolean> {
+    try {
+      await deletePaymentProof({ stokvelId: id, proofId }).unwrap();
+      toast.success("Payment proof deleted.");
+      setDetailOpen(false);
+      return true;
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+      return false;
+    }
+  }
+
   if (isLoadingStokvel || isLoadingContributions) {
     return <Loader message="Loading stokvel payments…" />;
   }
@@ -315,8 +339,13 @@ export default function StokvelContributions({
     },
     {
       key: "paymentDate",
-      header: "Date paid",
+      header: "Date Paid",
       render: (_, row) => formatDate(row.paymentDate),
+    },
+    {
+      key: "verifiedAt",
+      header: "Date Verified",
+      render: (_, row) => formatDate(row.verifiedAt),
     },
     {
       key: "status",
@@ -328,15 +357,6 @@ export default function StokvelContributions({
       header: "Admin",
       render: (_, row) => (
         <VerificationPill status={row.adminVerification} />
-      ),
-    },
-    {
-      key: "receipts",
-      header: "Proofs",
-      render: (_, row) => (
-        <span className="text-xs text-slate-500">
-          {row.receipts.length || "—"}
-        </span>
       ),
     },
     {
@@ -366,6 +386,8 @@ export default function StokvelContributions({
         isAdmin={isStokvelAdmin}
         currentUserId={user?._id}
         onVerify={handleReview}
+        onDeleteProof={handleDeleteProof}
+        isDeletingProof={isDeletingProof}
       />
       <PaymentProofModal
         open={uploadOpen}

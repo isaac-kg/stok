@@ -22,7 +22,7 @@ export default function StatCard({ icon: Icon, label, value, subValue, trend, tr
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</p>
-          <p className="text-2xl font-bold text-slate-900 mt-1">{value}</p>
+          <p className="text-2xl font-bold text-slate-900 mt-1 min-h-8">{value}</p>
           {subValue && (
             <p className="text-xs text-slate-500 mt-0.5">{subValue}</p>
           )}

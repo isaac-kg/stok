@@ -18,6 +18,7 @@ export interface PaymentProofActivity {
   status: "pending" | "paid" | "overdue" | "rejected";
   fileUrl: string;
   fileName: string;
+  datePaid?: string;
   note?: string | null;
   reviewedBy?: string | null;
   reviewedByName?: string;
@@ -41,6 +42,9 @@ export interface StokvelContributionActivity extends MonthlyContributionActivity
     fileName: string;
     url: string;
     uploadedAt: string;
+    datePaid?: string;
+    status: "pending" | "paid" | "overdue" | "rejected";
+    uploadedByUserId: string;
     note?: string | null;
     reviewedAt?: string | null;
     reviewedByName?: string;
@@ -58,6 +62,7 @@ export interface CreateMonthlyContributionRequest {
   stokvelId: string;
   month: string;
   amount: number;
+  datePaid: string;
   proof: File;
 }
 
@@ -104,6 +109,7 @@ export const paymentsApi = createApi({
         body.append("stokvelId", fields.stokvelId);
         body.append("month", fields.month);
         body.append("amount", String(fields.amount));
+        body.append("datePaid", fields.datePaid);
         body.append("proof", proof);
         return {
           url: "/monthly-contribution",
@@ -130,6 +136,19 @@ export const paymentsApi = createApi({
         { type: "StokvelContributions", id: stokvelId },
       ],
     }),
+    deletePaymentProof: builder.mutation<
+      { success: boolean; proofId: string },
+      { stokvelId: string; proofId: string }
+    >({
+      query: ({ proofId }) => ({
+        url: `/monthly-contribution/proofs/${proofId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_result, _error, { stokvelId }) => [
+        "PaymentActivity",
+        { type: "StokvelContributions", id: stokvelId },
+      ],
+    }),
   }),
 });
 
@@ -138,4 +157,5 @@ export const {
   useGetStokvelContributionsQuery,
   useCreateMonthlyContributionMutation,
   useReviewMonthlyContributionMutation,
+  useDeletePaymentProofMutation,
 } = paymentsApi;

@@ -16,7 +16,6 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
-import ReputationBadge from "@/components/shared/ReputableTab";
 import StatusBadge from "@/components/shared/StatusBadge";
 import StatCard from "@/components/shared/StatCard";
 import {
@@ -33,6 +32,7 @@ import {
 import { useAppSelector } from "@/store/hooks";
 import InviteMemberModal from "./invite-member-modal";
 import StokvelBankingModal from "./stokvel-banking-modal";
+import StokvelInvitesCard from "./stokvel-invites-card";
 import Loader from "@/components/shared/loader";
 import ErrorState from "@/components/shared/error-state";
 
@@ -163,6 +163,7 @@ export default function StokvelOverview({
         onOpenChange={setInviteOpen}
         stokvelId={id}
         stokvelName={groupDetails.name ?? ""}
+        isStokvelAdmin={Boolean(isStokvelAdmin)}
       />
       <StokvelBankingModal
         open={bankingOpen}
@@ -218,8 +219,7 @@ export default function StokvelOverview({
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                <ReputationBadge score={100} level={"Trusted"} size="sm" />
-                {isStokvelAdmin && (
+                {groupDetails && (
                   <Button size="sm" className="w-full md:w-auto" onClick={() => setInviteOpen(true)}>
                     <UserPlus className="mr-1 h-4 w-4" />
                     Invite member
@@ -306,7 +306,10 @@ export default function StokvelOverview({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-       <Link href={`/dashboard/stokvel/${id}/members`}>
+       <Link
+          href={`/dashboard/stokvel/${id}/members`}
+          className="block rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        >
           <StatCard
             icon={Users}
             label="Members"
@@ -316,7 +319,10 @@ export default function StokvelOverview({
             iconColor="text-blue-600"
           />
         </Link>
-       <Link href={`/dashboard/stokvel/${id}/contributions`}>
+       <Link
+          href={`/dashboard/stokvel/${id}/contributions`}
+          className="block rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        >
           <StatCard
             icon={Wallet}
             label="Contributions"
@@ -326,23 +332,13 @@ export default function StokvelOverview({
             iconColor="text-emerald-600"
           />
         </Link>
-        <div
-          role="button"
-          tabIndex={isDisabled ? -1 : 0}
-          aria-disabled={isDisabled}
+        <button
+          type="button"
+          disabled={isDisabled}
           aria-label="Download constitution PDF"
           aria-busy={isFetching}
-          onClick={() => {
-            if (!isDisabled) handleDownload();
-          }}
-          onKeyDown={(e) => {
-            if (isDisabled) return;
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              handleDownload();
-            }
-          }}
-          className={`rounded-lg transition-opacity ${
+          onClick={handleDownload}
+          className={`w-full rounded-lg text-left transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
             isDisabled
               ? "opacity-50 cursor-not-allowed"
               : "cursor-pointer hover:opacity-90"
@@ -362,10 +358,10 @@ export default function StokvelOverview({
             iconBg="bg-indigo-100"
             iconColor="text-indigo-600"
           />
-        </div>
+        </button>
         <button
           type="button"
-          className="w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="w-full rounded-lg text-left transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           onClick={() => setBankingOpen(true)}
         >
           <StatCard
@@ -377,6 +373,10 @@ export default function StokvelOverview({
             iconColor="text-teal-600"
           />
         </button>
+        <StokvelInvitesCard
+          stokvelId={id}
+          isStokvelAdmin={Boolean(isStokvelAdmin)}
+        />
       </div>
     </div>
   );
