@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Calendar, Eye, Mail, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
@@ -15,6 +15,9 @@ import {
 } from "@/features/stokvel/stokvel-api";
 import type { MyInviteItem } from "../model/types";
 import { InviteDetailModal } from "./invite-detail-modal";
+import PaginationControls from "@/components/shared/pagination-controls";
+
+const EMPTY_INVITES: MyInviteItem[] = [];
 
 function formatDate(value?: string): string {
   if (!value) return "—";
@@ -113,7 +116,14 @@ export function InvitesInbox(): React.ReactElement {
   const [updateInvite, { isLoading: isUpdating }] = useUpdateInviteMutation();
   const [selected, setSelected] = useState<MyInviteItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
-  const invites = data?.data ?? [];
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(10);
+  const invites = data?.data ?? EMPTY_INVITES;
+  const pageInvites = useMemo(
+    () => invites.slice((page - 1) * size, page * size),
+    [invites, page, size],
+  );
+
 
   function openDetail(invite: MyInviteItem): void {
     setSelected(invite);
@@ -260,7 +270,7 @@ export function InvitesInbox(): React.ReactElement {
       ) : (
         <>
           <div className="grid gap-3 md:hidden">
-            {invites.map((invite) => (
+            {pageInvites.map((invite) => (
               <InviteCard
                 key={invite._id}
                 invite={invite}
@@ -269,8 +279,20 @@ export function InvitesInbox(): React.ReactElement {
             ))}
           </div>
           <div className="hidden md:block">
-            <Table columns={columns} data={invites} />
+            <Table columns={columns} data={pageInvites} />
           </div>
+          {invites.length >= 10 && (
+            <PaginationControls
+              page={page}
+              size={size}
+              total={invites.length}
+              onPageChange={setPage}
+              onSizeChange={(nextSize) => {
+                setSize(nextSize);
+                setPage(1);
+              }}
+            />
+          )}
         </>
       )}
     </div>

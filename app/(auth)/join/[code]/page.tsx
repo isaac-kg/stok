@@ -431,8 +431,7 @@ export default function JoinStokvelPage(): React.ReactElement {
           />
           <span className="text-sm leading-relaxed text-amber-900">
             I have read and agree to the constitution of{" "}
-            <strong>{data.stokvel.name}</strong> (version{" "}
-            {data.constitution.version}).
+            <strong>{data.stokvel.name}</strong>
           </span>
         </label>
       ) : (

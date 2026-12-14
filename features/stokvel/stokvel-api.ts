@@ -54,21 +54,18 @@ export const stokvelApi = createApi({
     }),
     fetchUserStokvels: builder.query<FetchStokvelsResponse, {
       searchTerm: string;
-      roleFilter: string;
       page: number;
       size: number;
     }>({
       query: ({
         searchTerm,
-        roleFilter,
         page,
         size
       }) => ({
         url: '/stokvels',
         method: 'GET',
         params: {
-          searchTerm,
-          roleFilter,
+          searchText: searchTerm,
           page,
           size
         }
@@ -175,7 +172,7 @@ export const stokvelApi = createApi({
         url: `/stokvels/${stokvelId}/members`,
         method: 'GET',
         params: {
-          searchTerm,
+          searchText: searchTerm,
           stokvelId,
           page,
           size

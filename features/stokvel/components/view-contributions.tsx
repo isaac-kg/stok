@@ -36,6 +36,7 @@ import {
 } from "@/features/payments/payments-api";
 import ContributionDetailModal from "./contribution-detail-modal";
 import PaymentProofModal from "@/features/payments/components/payment-proof-modal";
+import PaginationControls from "@/components/shared/pagination-controls";
 
 function formatAmount(amount: number): string {
   return `R${amount.toLocaleString("en-ZA")}`;
@@ -204,6 +205,8 @@ export default function StokvelContributions({
 }): React.ReactElement {
   const user = useAppSelector((state) => state.auth.user);
   const [searchTerm, setSearchTerm] = useState("");
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(10);
   const [selected, setSelected] = useState<StokvelContribution | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -238,6 +241,15 @@ export default function StokvelContributions({
       );
     });
   }, [contributions, searchTerm]);
+  const pageContributions = useMemo(
+    () => filtered.slice((page - 1) * size, page * size),
+    [filtered, page, size],
+  );
+
+  function handleSearchChange(value: string): void {
+    setSearchTerm(value);
+    setPage(1);
+  }
 
   function openDetail(contribution: StokvelContribution): void {
     setSelected(contribution);
@@ -404,7 +416,7 @@ export default function StokvelContributions({
               <Input
                 placeholder="Search member, period, status…"
                 value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
+                onChange={(event) => handleSearchChange(event.target.value)}
                 className="pl-9"
               />
             </div>
@@ -425,7 +437,7 @@ export default function StokvelContributions({
       ) : (
         <>
           <div className="grid gap-3 md:hidden">
-            {filtered.map((contribution) => (
+            {pageContributions.map((contribution) => (
               <ContributionCard
                 key={contribution._id}
                 contribution={contribution}
@@ -434,8 +446,20 @@ export default function StokvelContributions({
             ))}
           </div>
           <div className="hidden md:block">
-            <Table columns={columns} data={filtered} />
+            <Table columns={columns} data={pageContributions} />
           </div>
+          {filtered.length >= 10 && (
+            <PaginationControls
+              page={page}
+              size={size}
+              total={filtered.length}
+              onPageChange={setPage}
+              onSizeChange={(nextSize) => {
+                setSize(nextSize);
+                setPage(1);
+              }}
+            />
+          )}
         </>
       )}
 
