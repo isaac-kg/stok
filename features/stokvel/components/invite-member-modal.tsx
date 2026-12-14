@@ -110,7 +110,7 @@ export default function InviteMemberModal({
           <>
             <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-50 via-white to-teal-50/60 px-6 pb-5 pt-6">
               <DialogHeader className="space-y-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
+                <div className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm sm:flex">
                   <UserPlus className="h-5 w-5" />
                 </div>
                 <div>
@@ -203,7 +203,7 @@ export default function InviteMemberModal({
           <>
             <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-50 via-white to-teal-50/60 px-6 pb-5 pt-6">
               <DialogHeader className="space-y-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                <div className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 sm:flex">
                   <CheckCircle2 className="h-5 w-5" />
                 </div>
                 <div>
@@ -279,11 +279,11 @@ export default function InviteMemberModal({
               <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-between">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="default"
                   className="w-full sm:w-auto"
                   onClick={() => setCreatedInvite(null)}
                 >
-                  Invite another
+                  Invite New Member
                 </Button>
                 <Button
                   className="w-full sm:w-auto"

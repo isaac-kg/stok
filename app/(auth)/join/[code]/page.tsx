@@ -86,10 +86,20 @@ export default function JoinStokvelPage(): React.ReactElement {
 
   const loader = isUpdating || isSigningIn || isSigningUp;
   const [step, setStep] = useState<"invite" | "auth">("invite");
+  const [agreedToConstitution, setAgreedToConstitution] = useState(false);
 
-  async function handleUpdateInvite(newInviteStatus: string): Promise<void> {
+  async function handleUpdateInvite(
+    newInviteStatus: "accepted" | "declined",
+    constitutionVersion?: number,
+  ): Promise<void> {
     try {
-      await updateInvite({ code, newInviteStatus }).unwrap();
+      await updateInvite({
+        code,
+        newInviteStatus,
+        ...(newInviteStatus === "accepted"
+          ? { termsAccepted: true, constitutionVersion }
+          : {}),
+      }).unwrap();
     } catch {
       toast.error(
         newInviteStatus === "declined"
@@ -103,6 +113,11 @@ export default function JoinStokvelPage(): React.ReactElement {
   async function handleAuthSubmit(
     values: SignUpFormValues | SignInFormValues,
   ): Promise<void> {
+    if (!data?.constitution?.version || !agreedToConstitution) {
+      toast.error("Review and agree to the stokvel constitution before joining");
+      return;
+    }
+
     try {
       let result;
       if (data!.hasAccount) {
@@ -122,7 +137,7 @@ export default function JoinStokvelPage(): React.ReactElement {
       }
 
       dispatch(setAuth(result));
-      await handleUpdateInvite("accepted");
+      await handleUpdateInvite("accepted", data.constitution.version);
       toast.success(`Welcome to ${data!.stokvel.name}!`);
       router.push(`/dashboard/stokvel/${data!.stokvel._id}`);
     } catch (err: unknown) {
@@ -405,14 +420,29 @@ export default function JoinStokvelPage(): React.ReactElement {
         </div>
       </Card>
 
-      <div className="mb-4 flex gap-3 rounded-xl border border-amber-200 bg-amber-50/90 p-4">
-        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-        <p className="text-sm leading-relaxed text-amber-900">
-          By accepting, you agree to follow the rules of{" "}
-          <strong>{data.stokvel.name}</strong>, including contributions,
-          payouts, and membership.
-        </p>
-      </div>
+      {data.constitution ? (
+        <label className="mb-4 flex gap-3 rounded-xl border border-amber-200 bg-amber-50/90 p-4">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600"
+            checked={agreedToConstitution}
+            onChange={(event) => setAgreedToConstitution(event.target.checked)}
+            disabled={loader}
+          />
+          <span className="text-sm leading-relaxed text-amber-900">
+            I have read and agree to the constitution of{" "}
+            <strong>{data.stokvel.name}</strong>
+          </span>
+        </label>
+      ) : (
+        <div className="mb-4 flex gap-3 rounded-xl border border-amber-200 bg-amber-50/90 p-4">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+          <p className="text-sm leading-relaxed text-amber-900">
+            This stokvel has no constitution yet. Contact one of its admins.
+            You cannot join until a constitution has been created.
+          </p>
+        </div>
+      )}
 
       {isDeclined && (
         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -424,7 +454,7 @@ export default function JoinStokvelPage(): React.ReactElement {
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button
           className="w-full flex-1 bg-emerald-600 hover:bg-emerald-700"
-          disabled={isDeclined}
+          disabled={isDeclined || !data.constitution || !agreedToConstitution}
           onClick={() => setStep("auth")}
         >
           Accept &amp; continue

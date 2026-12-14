@@ -10,14 +10,32 @@ import type {
   StokvelInviteResponse,
   CreateStokvelInviteRequest,
   InviteDetailsResponse,
-  StokvelMembersResponse
+  StokvelMembersResponse,
+  StokvelBankingResponse,
+  StokvelBankingDetailsInput,
+  ActiveStokvelCountResponse
 } from './model/types';
+import type { MyInvitesResponse } from '@/features/invites/model/types';
 
 export const stokvelApi = createApi({
   reducerPath: 'stokvelApi',
   baseQuery: apiBaseQuery,
-  tagTypes: ['Stokvel'],
+  tagTypes: ['Stokvel', 'MyInvites'],
   endpoints: (builder) => ({
+    getMyActiveStokvelCount: builder.query<ActiveStokvelCountResponse, void>({
+      query: () => ({
+        url: "/stokvel-membership/me/count",
+        method: "GET",
+      }),
+      providesTags: ["Stokvel"],
+    }),
+    getMyInvites: builder.query<MyInvitesResponse, void>({
+      query: () => ({
+        url: '/users/me/invites',
+        method: 'GET',
+      }),
+      providesTags: ['MyInvites'],
+    }),
     createStokvel: builder.mutation<Stokvel, CreateStokvelRequest>({
       query: (body) => ({
         url: '/stokvels',
@@ -36,25 +54,23 @@ export const stokvelApi = createApi({
     }),
     fetchUserStokvels: builder.query<FetchStokvelsResponse, {
       searchTerm: string;
-      roleFilter: string;
       page: number;
       size: number;
     }>({
       query: ({
         searchTerm,
-        roleFilter,
         page,
         size
       }) => ({
         url: '/stokvels',
         method: 'GET',
         params: {
-          searchTerm,
-          roleFilter,
+          searchText: searchTerm,
           page,
           size
         }
       }),
+      providesTags: ["Stokvel"],
     }),
     //get stokvel by id
     getStokvelById: builder.query<GetStokvelByIdResponse, { id: string }>({
@@ -62,6 +78,35 @@ export const stokvelApi = createApi({
         url: `/stokvels/${id}`,
         method: 'GET',
       }),
+      providesTags: ["Stokvel"],
+    }),
+    getStokvelBankingDetails: builder.query<StokvelBankingResponse, string>({
+      query: (stokvelId) => ({
+        url: `/stokvels/${stokvelId}/banking`,
+        method: "GET",
+      }),
+      providesTags: ["Stokvel"],
+    }),
+    submitStokvelBankingDetails: builder.mutation<
+      StokvelBankingResponse,
+      { stokvelId: string; details: StokvelBankingDetailsInput }
+    >({
+      query: ({ stokvelId, details }) => ({
+        url: `/stokvels/${stokvelId}/banking`,
+        method: "POST",
+        body: details,
+      }),
+      invalidatesTags: ["Stokvel"],
+    }),
+    approveStokvelBankingDetails: builder.mutation<
+      StokvelBankingResponse,
+      string
+    >({
+      query: (stokvelId) => ({
+        url: `/stokvels/${stokvelId}/banking/approve`,
+        method: "POST",
+      }),
+      invalidatesTags: ["Stokvel"],
     }),
     //update stokvel by id
     updateStokvelById: builder.mutation({
@@ -127,7 +172,7 @@ export const stokvelApi = createApi({
         url: `/stokvels/${stokvelId}/members`,
         method: 'GET',
         params: {
-          searchTerm,
+          searchText: searchTerm,
           stokvelId,
           page,
           size
@@ -135,13 +180,21 @@ export const stokvelApi = createApi({
       }),
     }),
 
-    updateInvite: builder.mutation<{ success: boolean }, { code: string; newInviteStatus: string }>({
-      query: ({ code, newInviteStatus }) => ({
+    updateInvite: builder.mutation<
+      { success: boolean; inviteStatus: "accepted" | "declined" },
+      {
+        code: string;
+        newInviteStatus: "accepted" | "declined";
+        termsAccepted?: boolean;
+        constitutionVersion?: number;
+      }
+    >({
+      query: ({ code, ...body }) => ({
         url: `/stokvels/${code}/update-invite`,
         method: "PUT",
-        body: { newInviteStatus }
+        body
       }),
-      invalidatesTags: ["Stokvel"],
+      invalidatesTags: ["Stokvel", "MyInvites"],
     }),
 
     makeUserStokvelAdmin: builder.mutation<{ success: boolean }, { stokvelId: string; userId: string }>({
@@ -156,10 +209,16 @@ export const stokvelApi = createApi({
 });
 
 export const {
+  useGetMyActiveStokvelCountQuery,
   useFetchUserStokvelsQuery,
   useGetStokvelByIdQuery,
+  useGetStokvelBankingDetailsQuery,
+  useSubmitStokvelBankingDetailsMutation,
+  useApproveStokvelBankingDetailsMutation,
   useLazyDownloadConstitutionQuery,
   useGetInviteByCodeQuery,
+  useLazyGetInviteByCodeQuery,
+  useGetMyInvitesQuery,
   useCreateStokvelMutation,
   useGetStokvelMembersQuery,
   useCreateStokvelInviteMutation,

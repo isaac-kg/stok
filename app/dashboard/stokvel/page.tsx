@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Filter, MapPin, Plus, Search, Users } from "lucide-react";
+import { MapPin, Plus, Search, Users } from "lucide-react";
 import JoinBanner from "@/components/components/JoinBanner";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import EmptyState from "@/components/components/EmptyState";
 import { Card } from "@/components/ui/card";
-import ReputationBadge from "@/components/shared/ReputableTab";
 import { Button } from "@/components/ui/button";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useFetchUserStokvelsQuery } from "@/features/stokvel/stokvel-api";
@@ -16,23 +14,20 @@ import { Stokvel } from "@/features/stokvel/model/types";
 import { useAppSelector } from "@/store/hooks";
 import Loader from "@/components/shared/loader";
 import ErrorState from "@/components/shared/error-state";
+import PaginationControls from "@/components/shared/pagination-controls";
 
 export default function StokvelPage(): React.ReactElement {
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
     const {
     data,
     isLoading: isLoadingStokvels,
     error: errorStokvels,
-    isFetching,
-    refetch
   } = useFetchUserStokvelsQuery(
     {
       searchTerm,
-      roleFilter,
       page,
       size
     },
@@ -46,6 +41,7 @@ export default function StokvelPage(): React.ReactElement {
   const user = useAppSelector((state) => state.auth.user);
 
   const { data: stokvels } = data || { data: [] };
+  const totalStokvels = data?.meta?.totalItems ?? stokvels.length;
 
   if (isLoadingStokvels) return <Loader message="Loading stokvels..." />;
   if (errorStokvels) {
@@ -83,43 +79,31 @@ export default function StokvelPage(): React.ReactElement {
           <Input
             placeholder="Search stokvels..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setPage(1);
+            }}
             className="pl-9"
           />
         </div>
-        <Select value={roleFilter} onValueChange={setRoleFilter}>
-          <SelectTrigger className="w-full sm:w-40">
-            <Filter className="h-4 w-4 mr-2 text-slate-400" />
-            <SelectValue placeholder="Role" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Roles</SelectItem>
-            <SelectItem value="Admin">Admin</SelectItem>
-            <SelectItem value="Treasurer">Treasurer</SelectItem>
-            <SelectItem value="Member">Member</SelectItem>
-          </SelectContent>
-        </Select>
       </div>
 
 
       {stokvels?.length === 0 ? (
         <EmptyState
           icon={<Users className="h-8 w-8 text-slate-400" />}
-          title={searchTerm || roleFilter !== 'all' ? "No matching stokvels" : "No stokvels yet"}
-          description={searchTerm || roleFilter !== 'all'
+          title={searchTerm ? "No matching stokvels" : "No stokvels yet"}
+          description={searchTerm
             ? "Try adjusting your search or filters"
             : "Create your first stokvel or join an existing one to get started"}
-          action={!searchTerm && roleFilter === 'all' ? '/dashboard/create-stokvel' : undefined}
-          actionLabel={!searchTerm && roleFilter === 'all' ? 'Create Stokvel' : undefined}
+          action={!searchTerm ? '/dashboard/create-stokvel' : undefined}
+          actionLabel={!searchTerm ? 'Create Stokvel' : undefined}
         />
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">
           {stokvels?.map((stokvel: Stokvel) => {
             const isAdmin = stokvel?.adminIds?.includes(user?._id ?? "");
-            const needsSetup = isAdmin && !stokvel.isActive;
-            const href = needsSetup
-              ? `/dashboard/constitution-builder/${stokvel._id}`
-              : `/dashboard/stokvel/${stokvel._id}`;
+            const href = `/dashboard/stokvel/${stokvel._id}`;
 
             return (
               <Link
@@ -131,7 +115,22 @@ export default function StokvelPage(): React.ReactElement {
                     <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white font-bold text-lg">
                       {stokvel.name?.[0]?.toUpperCase() || 'S'}
                     </div>
-                    <StatusBadge status={stokvel.isActive ? 'active' : 'inactive'} className={`${stokvel.isActive ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-red-100 text-red-800 border-red-200'}`} />
+                    {!stokvel.isComplete && (
+                      <StatusBadge
+                        status="incomplete"
+                        className="border-amber-200 bg-amber-50 text-amber-800"
+                      />
+                    )}
+                    {stokvel.isComplete && (
+                      <StatusBadge
+                        status={stokvel.isActive ? "active" : "inactive"}
+                        className={
+                          stokvel.isActive
+                            ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                            : "bg-red-100 text-red-800 border-red-200"
+                        }
+                      />
+                    )}
                   </div>
 
                   <h3 className="font-semibold text-slate-900 mb-1 group-hover:text-emerald-700 transition-colors">
@@ -151,11 +150,7 @@ export default function StokvelPage(): React.ReactElement {
                     </p>
                   )}
 
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                    <ReputationBadge
-                      score={stokvel?.reputation ?? 0}
-                      size="sm"
-                    />
+                  <div className="flex items-center justify-end pt-3 border-t border-slate-100">
                     <div className="flex items-center gap-1 text-xs text-slate-400">
                       <Users className="h-3 w-3" />
                       {stokvel?.activeMembers || 10}
@@ -166,6 +161,18 @@ export default function StokvelPage(): React.ReactElement {
             );
           })}
         </div>
+      )}
+      {totalStokvels >= 10 && (
+        <PaginationControls
+          page={page}
+          size={size}
+          total={totalStokvels}
+          onPageChange={setPage}
+          onSizeChange={(nextSize) => {
+            setSize(nextSize);
+            setPage(1);
+          }}
+        />
       )}
       <JoinBanner />
     </div>

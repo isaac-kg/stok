@@ -4,7 +4,6 @@ import {
   Users,
   UserPlus,
   Wallet,
-  Vote,
   FileText,
   ArrowLeft,
   MapPin,
@@ -13,7 +12,7 @@ import {
   Tag,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
@@ -21,11 +20,19 @@ import ReputationBadge from "@/components/shared/ReputableTab";
 import StatusBadge from "@/components/shared/StatusBadge";
 import StatCard from "@/components/shared/StatCard";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   useGetStokvelByIdQuery,
   useLazyDownloadConstitutionQuery,
 } from "@/features/stokvel/stokvel-api";
 import { useAppSelector } from "@/store/hooks";
 import InviteMemberModal from "./invite-member-modal";
+import StokvelBankingModal from "./stokvel-banking-modal";
 import Loader from "@/components/shared/loader";
 import ErrorState from "@/components/shared/error-state";
 
@@ -37,6 +44,7 @@ export default function StokvelOverview({
 
   const router = useRouter();
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [bankingOpen, setBankingOpen] = useState(false);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const user = useAppSelector((state) => state.auth.user);
 
@@ -52,14 +60,6 @@ export default function StokvelOverview({
 
   const groupDetails = data?.stokvel;
   const isStokvelAdmin = groupDetails?.adminIds?.includes(user?._id ?? "");
-  const shouldRedirectAdminToSetup =
-    !!groupDetails && isStokvelAdmin && !groupDetails.isActive;
-
-  useEffect(() => {
-    if (shouldRedirectAdminToSetup) {
-      router.replace(`/dashboard/constitution-builder/${id}`);
-    }
-  }, [shouldRedirectAdminToSetup, id, router]);
 
   const handleDownload = async () => {
     try {
@@ -79,7 +79,7 @@ export default function StokvelOverview({
   };
 
   // after hooks, before early returns — nothing else changes
-  if (isLoadingStokvel || shouldRedirectAdminToSetup) {
+  if (isLoadingStokvel) {
     return <Loader message="Loading stokvel details…" />;
   }
   if (!data || !groupDetails) return <ErrorState />;
@@ -90,6 +90,7 @@ export default function StokvelOverview({
     totalPolicies,
   } = data;
 
+  const isIncomplete = !groupDetails.isComplete;
   const isDisabled = !totalPolicies || isFetching;
   const description = groupDetails.description ?? "";
   const isDescriptionLong = description.length > 140;
@@ -101,9 +102,71 @@ export default function StokvelOverview({
 
   return (
     <div className="p-6">
+      <Dialog
+        open={isIncomplete}
+        onOpenChange={(open) => {
+          if (!open) router.push("/dashboard/stokvel");
+        }}
+      >
+        <DialogContent aria-describedby="constitution-required-description">
+          <DialogHeader className="px-6 pt-6">
+            <DialogTitle>Constitution required</DialogTitle>
+            <DialogDescription id="constitution-required-description">
+              This stokvel is incomplete because it has no active constitution.
+            </DialogDescription>
+          </DialogHeader>
+          {isStokvelAdmin ? (
+            <div className="space-y-4 p-6 pt-2">
+              <p className="text-sm text-slate-600">
+                Create the constitution to complete this stokvel and enable its
+                features for members.
+              </p>
+              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full sm:w-auto"
+                  onClick={() => router.push("/dashboard/stokvel")}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  className="w-full sm:w-auto"
+                  onClick={() =>
+                    router.push(`/dashboard/constitution-builder/${id}`)
+                  }
+                >
+                  Create constitution
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4 p-6 pt-2">
+              <p className="text-sm text-slate-600">
+                This stokvel has no constitution yet. Contact one of its
+                administrators to complete setup before using the stokvel.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => router.push("/dashboard/stokvel")}
+              >
+                Back to my stokvels
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
       <InviteMemberModal
         open={inviteOpen}
         onOpenChange={setInviteOpen}
+        stokvelId={id}
+        stokvelName={groupDetails.name ?? ""}
+      />
+      <StokvelBankingModal
+        open={bankingOpen}
+        onOpenChange={setBankingOpen}
         stokvelId={id}
         stokvelName={groupDetails.name ?? ""}
       />
@@ -243,7 +306,7 @@ export default function StokvelOverview({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-       <Link href={`/dashboard/group/${id}/members`}>
+       <Link href={`/dashboard/stokvel/${id}/members`}>
           <StatCard
             icon={Users}
             label="Members"
@@ -253,7 +316,7 @@ export default function StokvelOverview({
             iconColor="text-blue-600"
           />
         </Link>
-       <Link href={`/dashboard/group/${id}/payments`}>
+       <Link href={`/dashboard/stokvel/${id}/contributions`}>
           <StatCard
             icon={Wallet}
             label="Contributions"
@@ -263,27 +326,6 @@ export default function StokvelOverview({
             iconColor="text-emerald-600"
           />
         </Link>
-        <Link href={`/dashboard/group/${id}/votes`}>
-          <StatCard
-            icon={Wallet}
-            label="Payouts"
-            subValue="View & Manage"
-            value={10}
-            iconBg="bg-amber-100"
-            iconColor="text-amber-600"
-          />
-        </Link>
-        <Link href={`/dashboard/group/${id}/documents`}>
-          <StatCard
-            icon={Vote}
-            label="Votes"
-            subValue="View & Manage"
-            value={10}
-            iconBg="bg-purple-100"
-            iconColor="text-purple-600"
-          />
-        </Link>
-
         <div
           role="button"
           tabIndex={isDisabled ? -1 : 0}
@@ -321,16 +363,20 @@ export default function StokvelOverview({
             iconColor="text-indigo-600"
           />
         </div>
-        <Link href="/dashboard/stokvel/meetings">
+        <button
+          type="button"
+          className="w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          onClick={() => setBankingOpen(true)}
+        >
           <StatCard
             icon={Wallet}
             label="Banking"
-            subValue="View & Manage"
-            value={10}
+            subValue="View details"
+            value=""
             iconBg="bg-teal-100"
             iconColor="text-teal-600"
           />
-        </Link>
+        </button>
       </div>
     </div>
   );

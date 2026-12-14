@@ -17,6 +17,7 @@ import type { StokvelMember } from "../model/types";
 import MakeUserStokvelAdmin from "./make-user-admin-modal";
 import InviteMemberModal from "./invite-member-modal";
 import { cn } from "@/lib/utils";
+import PaginationControls from "@/components/shared/pagination-controls";
 
 function getInitials(firstName?: string, lastName?: string): string {
   const first = firstName?.trim()?.[0] ?? "";
@@ -106,8 +107,8 @@ export default function StokvelMembers({
   const user = useAppSelector((state) => state.auth.user);
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [page] = useState(1);
-  const [size] = useState(10);
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(10);
   const [memberName, setMemberName] = useState("");
   const [userId, setUserId] = useState("");
   const [openMakeUserAdminModal, setOpenMakeUserAdminModal] = useState(false);
@@ -124,6 +125,7 @@ export default function StokvelMembers({
     page,
     size,
   });
+  const totalMembers = data?.meta?.total ?? data?.members.length ?? 0;
 
   if (isLoadingStokvelMembers) return <Loader message="Loading members…" />;
   if (errorStokvelMembers) {
@@ -148,7 +150,7 @@ export default function StokvelMembers({
 
   const { stokvel, members = [] } = data ?? { stokvel: undefined, members: [] };
   const isStokvelAdmin = (stokvel?.adminIds ?? []).includes(user?._id ?? "");
-  const memberCount = members.length;
+  const memberCount = totalMembers;
 
   const columns: TableColumn<StokvelMember>[] = [
     {
@@ -277,7 +279,10 @@ export default function StokvelMembers({
               <Input
                 placeholder="Search members…"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
                 className="pl-9"
               />
             </div>
@@ -318,6 +323,18 @@ export default function StokvelMembers({
             />
           </div>
         </>
+      )}
+      {totalMembers >= 10 && (
+        <PaginationControls
+          page={page}
+          size={size}
+          total={totalMembers}
+          onPageChange={setPage}
+          onSizeChange={(nextSize) => {
+            setSize(nextSize);
+            setPage(1);
+          }}
+        />
       )}
     </div>
   );

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "cm": "node scripts/commit.cjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -20,9 +21,11 @@
     "@reduxjs/toolkit": "^2.11.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "dotenv": "^18.0.10",
     "formik": "^2.4.9",
     "lucide-react": "^0.577.0",
     "next": "16.1.6",
+    "openai": "^7.66.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-redux": "^9.2.0",

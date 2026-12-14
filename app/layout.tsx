@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   title: "StokTrust — Trusted Stokvels",
   description:
     "Create and run your stokvel with clear rules, member invites, contribution tracking, and transparent payouts.",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  },
 };
 
 export default function RootLayout({
@@ -26,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className="light" style={{ colorScheme: "light" }}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

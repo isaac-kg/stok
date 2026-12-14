@@ -5,25 +5,43 @@ import { useAppSelector } from '@/store/hooks';
 import StatCard from '@/components/shared/StatCard';
 import {
   Users,
-  Wallet,
   TrendingUp,
   Vote,
 } from 'lucide-react';
 import ReputationBadge, { getReputationLevel } from '@/components/shared/ReputableTab';
 import FinancialAdvisor from '@/components/components/FinencialAdvisor';
 import BudgetCalculator from '@/components/components/BudgetCalculator';
+import { useGetMyCredScoreQuery } from '@/features/cred-score/cred-score-api';
+import { useGetMyActiveStokvelCountQuery } from '@/features/stokvel/stokvel-api';
 
 
 export default function DashboardPage(): React.ReactElement {
-  const [budgetData, setBudgetData] = useState<any>(null);
+  const [budgetData, setBudgetData] = useState<unknown>(null);
   const user = useAppSelector((state) => state.auth.user);
-  console.log("User: ", user)
+  const {
+    data: stokvelCount,
+    isLoading: isStokvelCountLoading,
+    isUninitialized: isStokvelCountUninitialized,
+    isError: isStokvelCountError,
+  } = useGetMyActiveStokvelCountQuery(undefined, {
+    skip: !user?._id,
+    refetchOnMountOrArgChange: true,
+  });
+  const {
+    data: scoreRecord,
+    isLoading,
+    isUninitialized,
+    isError: isScoreError,
+  } = useGetMyCredScoreQuery(undefined, {
+    skip: !user?._id,
+    refetchOnMountOrArgChange: true,
+  });
+  const isScoreLoading = isLoading || isUninitialized;
   const stats = {
-    myStokvels: 0,
-    trustScore: 50,
-    pendingPayments: 0,
     openVotes: 0,
   }
+  const isStokvelCountPending = isStokvelCountLoading || isStokvelCountUninitialized;
+  const trustScore = scoreRecord?.credScore;
 
   return (
     <div className="p-6">
@@ -37,32 +55,38 @@ export default function DashboardPage(): React.ReactElement {
             Manage your stokvels and track your contributions
           </p>
         </div>
-        <ReputationBadge score={stats.trustScore} level={getReputationLevel(stats.trustScore)} size="lg" showScore={true} />
+        {trustScore !== undefined ? (
+          <ReputationBadge score={trustScore} level={getReputationLevel(trustScore)} size="lg" showScore={true} />
+        ) : (
+          <p className="text-sm text-slate-500">
+            {isScoreLoading ? "Loading trust score…" : "Trust score unavailable"}
+          </p>
+        )}
       </div>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-8">
         <StatCard
           icon={Users}
           label="My Stokvels"
-          value={stats.myStokvels}
+          value={
+            isStokvelCountPending
+              ? "Loading…"
+              : isStokvelCountError
+                ? "—"
+                : stokvelCount?.count ?? 0
+          }
+          subValue={isStokvelCountError ? "Unable to load" : undefined}
           iconBg="bg-emerald-100"
           iconColor="text-emerald-600"
         />
         <StatCard
           icon={TrendingUp}
           label="Trust Score"
-          value={Math.round(stats.trustScore)}
-          subValue="out of 100"
+          value={trustScore === undefined ? (isScoreLoading ? "Loading…" : "—") : Math.round(trustScore)}
+          subValue={isScoreError ? "Unable to load" : "out of 100"}
           iconBg="bg-blue-100"
           iconColor="text-blue-600"
-        />
-        <StatCard
-          icon={Wallet}
-          label="Pending Payments"
-          value={stats.pendingPayments}
-          iconBg="bg-amber-100"
-          iconColor="text-amber-600"
         />
         <StatCard
           icon={Vote}

@@ -18,6 +18,10 @@ export interface FetchStokvelsResponse {
   }
 }
 
+export interface ActiveStokvelCountResponse {
+  count: number;
+}
+
 export interface Stokvel {
   _id?: string;
   name?: string;
@@ -32,10 +36,42 @@ export interface Stokvel {
   inviteCode?: string;
   createdBy?: string;
   isActive?: boolean;
+  isComplete?: boolean;
   createdAt?: Date;
   reputation?: number;
   memberCount?: number;
   updatedAt?: Date;
+}
+
+export interface StokvelBankingDetails {
+  bankName: string;
+  accountHolderName: string;
+  accountNumber: string;
+  branchCode: string;
+  accountType: string;
+}
+
+export interface StokvelBankingDetailsInput {
+  bankName: string;
+  accountNumber: string;
+  accountType: string;
+}
+
+export interface StokvelBankingResponse {
+  bankingDetails: StokvelBankingDetails | null;
+  isAdmin: boolean;
+  activeOtherAdminCount: number;
+  pendingBankingDetails: {
+    status: "pending";
+    details: StokvelBankingDetails;
+    proposedBy: string;
+    proposedByName: string;
+    proposedAt: string;
+    approvalsReceived: number;
+    approvalsRequired: number;
+    approvedByMe: boolean;
+    canApprove: boolean;
+  } | null;
 }
 
 export interface StokvelConstitutionRequest {

@@ -57,7 +57,7 @@ export default function MakeUserStokvelAdmin({
       <DialogContent className="sm:max-w-md">
         <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-50 via-white to-teal-50/60 px-6 pb-5 pt-6">
           <DialogHeader className="space-y-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
+            <div className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm sm:flex">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>

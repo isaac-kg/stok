@@ -16,8 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
-import { cn } from '@/lib/utils';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCreateStokvelConstitutionMutation } from './stokvel-api';
 import { toast } from 'sonner';
 
@@ -82,8 +81,7 @@ const defaultTemplates = {
 };
 
 export default function ConstitutionBuilder({ id }: { id: string }) {
-  const urlParams = new URLSearchParams(window.location.search);
-  const groupId = urlParams.get('groupId');
+  const router = useRouter();
   const [createStokvelConstitution, { isLoading }] = useCreateStokvelConstitutionMutation();
 
   const [currentStep, setCurrentStep] = useState(1);
@@ -104,14 +102,17 @@ export default function ConstitutionBuilder({ id }: { id: string }) {
   async function handleSubmit(): Promise<void> {
     try {
       await createStokvelConstitution({
-        ...formData,
-        stokvelId: groupId ?? id ?? "",
         purpose: formData.groupPurpose,
+        membershipRules: formData.membershipRules,
+        contributionRules: formData.contributionRules,
+        payoutRules: formData.payoutRules,
+        meetingRules: formData.meetingRules,
+        disputeRules: formData.disputeRules,
         constitutionAmendmentRules: formData.amendmentRules,
+        stokvelId: id,
       }).unwrap();
-      toast.success('Constitution saved', {
-        description: 'Your constitution was submitted for approval.',
-      });
+      toast.success('Constitution created');
+      router.push(`/dashboard/stokvel/${id}`);
     } catch {
       toast.error('Failed to save constitution', {
         description: 'Please try again.',
