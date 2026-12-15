@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileText, Upload, Wallet } from "lucide-react";
+import { FileText, Trash2, Upload, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import DatePicker from "@/components/shared/date-picker";
 import type { Stokvel } from "@/features/stokvel/model/types";
 import { useCreateMonthlyContributionMutation } from "../payments-api";
 
@@ -41,6 +42,7 @@ export default function PaymentProofModal({
     fixedStokvelId ?? stokvels.find((stokvel) => stokvel._id)?._id ?? "",
   );
   const [month, setMonth] = useState(currentMonth());
+  const [datePaid, setDatePaid] = useState("");
   const [proof, setProof] = useState<File | null>(null);
   const [createContribution, { isLoading }] =
     useCreateMonthlyContributionMutation();
@@ -56,6 +58,7 @@ export default function PaymentProofModal({
         fixedStokvelId ?? stokvels.find((stokvel) => stokvel._id)?._id ?? "",
       );
       setMonth(currentMonth());
+      setDatePaid("");
       setProof(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
@@ -66,8 +69,8 @@ export default function PaymentProofModal({
     event: React.FormEvent<HTMLFormElement>,
   ): Promise<void> {
     event.preventDefault();
-    if (!selectedStokvel?._id || !month || amount <= 0 || !proof) {
-      toast.error("Choose a stokvel, contribution month, and PDF proof.");
+    if (!selectedStokvel?._id || !month || !datePaid || amount <= 0 || !proof) {
+      toast.error("Choose a stokvel, contribution month, payment date, and PDF proof.");
       return;
     }
 
@@ -76,6 +79,7 @@ export default function PaymentProofModal({
         stokvelId: selectedStokvel._id,
         month,
         amount,
+        datePaid,
         proof,
       }).unwrap();
       toast.success("Payment proof submitted for verification.");
@@ -115,7 +119,7 @@ export default function PaymentProofModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="overflow-visible sm:max-w-md">
         <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-50 via-white to-teal-50/50 px-6 pb-5 pt-6">
           <DialogHeader className="space-y-3">
             <div className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm sm:flex">
@@ -123,11 +127,11 @@ export default function PaymentProofModal({
             </div>
             <div>
               <DialogTitle className="text-xl tracking-tight text-slate-900">
-                Submit payment proof
+                Submit Proof of Payment
               </DialogTitle>
               <DialogDescription className="mt-1.5 text-slate-500">
                 {fixedStokvelId
-                  ? "Upload your payment receipt as a PDF for this stokvel."
+                  ? "Upload your proof of payment receipt as a PDF for this stokvel."
                   : "Select a stokvel and month, then upload your payment receipt as a PDF for admin verification."}
               </DialogDescription>
             </div>
@@ -170,11 +174,21 @@ export default function PaymentProofModal({
 
           <div className="space-y-1.5">
             <Label htmlFor="payment-month">Contribution month</Label>
-            <Input
+            <DatePicker
               id="payment-month"
-              type="month"
+              mode="month"
               value={month}
-              onChange={(event) => setMonth(event.target.value)}
+              onChange={setMonth}
+              required
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="payment-date-paid">Date Paid</Label>
+            <DatePicker
+              id="payment-date-paid"
+              value={datePaid}
+              onChange={setDatePaid}
               required
             />
           </div>
@@ -193,7 +207,7 @@ export default function PaymentProofModal({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="payment-proof">PDF proof of payment</Label>
+            <Label htmlFor="payment-proof">Proof of Payment (PDF only)</Label>
             <input
               ref={fileInputRef}
               id="payment-proof"
@@ -202,28 +216,47 @@ export default function PaymentProofModal({
               className="hidden"
               onChange={handleFileChange}
             />
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full min-w-0 justify-start overflow-hidden"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {proof ? (
-                <>
-                  <FileText className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <span className="min-w-0 flex-1 truncate" title={proof.name}>
-                    {proof.name.length > 20
-                      ? `${proof.name.slice(0, 20)}...`
-                      : proof.name}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Upload className="h-4 w-4" />
-                  Choose PDF (max 10 MB)
-                </>
+            <div className="flex min-w-0 items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full min-w-0 justify-start overflow-hidden"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {proof ? (
+                  <>
+                    <FileText className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <span className="min-w-0 flex-1 truncate" title={proof.name}>
+                      {proof.name.length > 20
+                        ? `${proof.name.slice(0, 20)}...`
+                        : proof.name}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4" />
+                    Choose PDF (max 10 MB)
+                  </>
+                )}
+              </Button>
+              {proof && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="shrink-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+                  aria-label="Remove selected payment proof"
+                  title="Remove selected PDF"
+                  disabled={isLoading}
+                  onClick={() => {
+                    setProof(null);
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               )}
-            </Button>
+            </div>
           </div>
 
           <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
@@ -239,7 +272,13 @@ export default function PaymentProofModal({
             <Button
               type="submit"
               className="w-full sm:w-auto"
-              disabled={isLoading || stokvels.length === 0 || amount <= 0 || !proof}
+              disabled={
+                isLoading ||
+                stokvels.length === 0 ||
+                amount <= 0 ||
+                !datePaid ||
+                !proof
+              }
             >
               {isLoading ? "Submitting…" : "Submit proof"}
             </Button>

@@ -2,11 +2,27 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Mail, Phone, Search, UserPlus, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronDown,
+  Eye,
+  Mail,
+  Phone,
+  Search,
+  ShieldCheck,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import Table, { type TableColumn } from "@/components/shared/Table";
 import EmptyState from "@/components/components/EmptyState";
 import Loader from "@/components/shared/loader";
@@ -16,6 +32,7 @@ import { useGetStokvelMembersQuery } from "../stokvel-api";
 import type { StokvelMember } from "../model/types";
 import MakeUserStokvelAdmin from "./make-user-admin-modal";
 import InviteMemberModal from "./invite-member-modal";
+import MemberProfileModal from "./member-profile-modal";
 import { cn } from "@/lib/utils";
 import PaginationControls from "@/components/shared/pagination-controls";
 
@@ -45,12 +62,63 @@ interface MemberCardProps {
   member: StokvelMember;
   isStokvelAdmin: boolean;
   onMakeAdmin: (args: { userId: string; memberName: string }) => void;
+  onViewProfile: (member: StokvelMember) => void;
+}
+
+function MemberActions({
+  member,
+  isStokvelAdmin,
+  onMakeAdmin,
+  onViewProfile,
+}: {
+  member: StokvelMember;
+  isStokvelAdmin: boolean;
+  onMakeAdmin: (args: { userId: string; memberName: string }) => void;
+  onViewProfile: (member: StokvelMember) => void;
+}): React.ReactElement | null {
+  if (!isStokvelAdmin) return null;
+
+  const firstName = member.userDetails?.profile.firstName ?? "";
+  const lastName = member.userDetails?.profile.lastName ?? "";
+  const memberName = `${firstName} ${lastName}`.trim();
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" size="sm" variant="outline">
+          Actions
+          <ChevronDown className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {member.role !== "administrator" && (
+          <DropdownMenuItem
+            disabled={!member.userId}
+            onSelect={() =>
+              onMakeAdmin({ userId: member.userId ?? "", memberName })
+            }
+          >
+            <ShieldCheck className="h-4 w-4" />
+            Make Admin
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          disabled={!member.userId}
+          onSelect={() => onViewProfile(member)}
+        >
+          <Eye className="h-4 w-4" />
+          View Profile
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 function MemberCard({
   member,
   isStokvelAdmin,
   onMakeAdmin,
+  onViewProfile,
 }: MemberCardProps): React.ReactElement {
   const firstName = member.userDetails?.profile.firstName;
   const lastName = member.userDetails?.profile.lastName;
@@ -77,21 +145,15 @@ function MemberCard({
             <Phone className="h-3 w-3 shrink-0" />
             {member.userDetails?.profile.cellNumber ?? "—"}
           </p>
-          {isStokvelAdmin && member.role !== "administrator" && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="mt-3 w-full"
-              onClick={() =>
-                onMakeAdmin({
-                  userId: member.userId ?? "",
-                  memberName: fullName,
-                })
-              }
-            >
-              Make admin
-            </Button>
+          {isStokvelAdmin && (
+            <div className="mt-3">
+              <MemberActions
+                member={member}
+                isStokvelAdmin={isStokvelAdmin}
+                onMakeAdmin={onMakeAdmin}
+                onViewProfile={onViewProfile}
+              />
+            </div>
           )}
         </div>
       </div>
@@ -113,6 +175,7 @@ export default function StokvelMembers({
   const [userId, setUserId] = useState("");
   const [openMakeUserAdminModal, setOpenMakeUserAdminModal] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [selectedMember, setSelectedMember] = useState<StokvelMember | null>(null);
 
   const {
     data,
@@ -126,6 +189,8 @@ export default function StokvelMembers({
     size,
   });
   const totalMembers = data?.meta?.total ?? data?.members.length ?? 0;
+  const { stokvel, members = [] } = data ?? { stokvel: undefined, members: [] };
+  const isStokvelAdmin = (stokvel?.adminIds ?? []).includes(user?._id ?? "");
 
   if (isLoadingStokvelMembers) return <Loader message="Loading members…" />;
   if (errorStokvelMembers) {
@@ -148,8 +213,10 @@ export default function StokvelMembers({
     setOpenMakeUserAdminModal(true);
   }
 
-  const { stokvel, members = [] } = data ?? { stokvel: undefined, members: [] };
-  const isStokvelAdmin = (stokvel?.adminIds ?? []).includes(user?._id ?? "");
+  function handleOpenMemberProfile(member: StokvelMember): void {
+    if (member.userId) setSelectedMember(member);
+  }
+
   const memberCount = totalMembers;
 
   const columns: TableColumn<StokvelMember>[] = [
@@ -193,24 +260,14 @@ export default function StokvelMembers({
           {
             key: "actions",
             header: "Actions",
-            render: (_: unknown, member: StokvelMember) =>
-              member.role !== "administrator" ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    handleOpenMakeUserAdmin({
-                      userId: member.userId ?? "",
-                      memberName: `${member.userDetails?.profile.firstName ?? ""} ${member.userDetails?.profile.lastName ?? ""}`.trim(),
-                    })
-                  }
-                >
-                  Make admin
-                </Button>
-              ) : (
-                <span className="text-xs text-slate-400">—</span>
-              ),
+            render: (_: unknown, member: StokvelMember) => (
+              <MemberActions
+                member={member}
+                isStokvelAdmin={isStokvelAdmin}
+                onMakeAdmin={handleOpenMakeUserAdmin}
+                onViewProfile={handleOpenMemberProfile}
+              />
+            ),
           } satisfies TableColumn<StokvelMember>,
         ]
       : []),
@@ -231,6 +288,15 @@ export default function StokvelMembers({
         onOpenChange={setInviteOpen}
         stokvelId={id}
         stokvelName={stokvel?.name ?? ""}
+        isStokvelAdmin={isStokvelAdmin}
+      />
+      <MemberProfileModal
+        isOpen={Boolean(selectedMember)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedMember(null);
+        }}
+        stokvelId={id}
+        memberUserId={selectedMember?.userId ?? ""}
       />
 
       <div className="mb-6">
@@ -260,7 +326,7 @@ export default function StokvelMembers({
                     : "View and manage stokvel members"}
                 </p>
               </div>
-              {isStokvelAdmin && (
+              {stokvel && (
                 <Button
                   size="sm"
                   className="w-full sm:w-auto"
@@ -311,6 +377,7 @@ export default function StokvelMembers({
                 member={member}
                 isStokvelAdmin={isStokvelAdmin}
                 onMakeAdmin={handleOpenMakeUserAdmin}
+                onViewProfile={handleOpenMemberProfile}
               />
             ))}
           </div>

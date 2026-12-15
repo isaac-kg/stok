@@ -40,6 +40,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   stokvelId: string;
   stokvelName: string;
+  isStokvelAdmin: boolean;
 }
 
 export default function InviteMemberModal({
@@ -47,6 +48,7 @@ export default function InviteMemberModal({
   onOpenChange,
   stokvelId,
   stokvelName,
+  isStokvelAdmin,
 }: Props): React.ReactElement {
   const [createInvite, { isLoading }] = useCreateStokvelInviteMutation();
   const [form, setForm] = useState({
@@ -59,7 +61,7 @@ export default function InviteMemberModal({
     useState<StokvelInviteResponse | null>(null);
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
 
-  const inviteLink = createdInvite
+  const inviteLink = createdInvite && !createdInvite.requiresApproval
     ? `${window.location.origin}/join/${createdInvite.inviteCode}`
     : "";
 
@@ -72,7 +74,11 @@ export default function InviteMemberModal({
     try {
       const invite = await createInvite({ stokvelId, ...form }).unwrap();
       setCreatedInvite(invite);
-      toast.success(`Invite sent to ${invite.email}`);
+      toast.success(
+        invite.requiresApproval
+          ? "Invite request sent to the stokvel admins for approval."
+          : `Invite sent to ${invite.email}`,
+      );
     } catch (err: unknown) {
       const message =
         err && typeof err === "object" && "data" in err
@@ -115,10 +121,12 @@ export default function InviteMemberModal({
                 </div>
                 <div>
                   <DialogTitle className="text-xl tracking-tight text-slate-900">
-                    Invite a member
+                    {isStokvelAdmin ? "Invite a member" : "Request an invite"}
                   </DialogTitle>
                   <DialogDescription className="mt-1.5 text-slate-500">
-                    They&apos;ll get a link and code to join{" "}
+                    {isStokvelAdmin
+                      ? "They'll get a link and code to join "
+                      : "A stokvel admin must approve this request before an invite is sent to "}
                     <span className="font-medium text-slate-700">
                       {stokvelName}
                     </span>
@@ -194,10 +202,38 @@ export default function InviteMemberModal({
                   className="w-full sm:w-auto"
                   disabled={isLoading}
                 >
-                  {isLoading ? "Sending…" : "Send invite"}
+                  {isLoading
+                    ? isStokvelAdmin
+                      ? "Sending…"
+                      : "Submitting…"
+                    : isStokvelAdmin
+                      ? "Send invite"
+                      : "Request invite"}
                 </Button>
               </div>
             </form>
+          </>
+        ) : createdInvite.requiresApproval ? (
+          <>
+            <div className="border-b border-slate-100 bg-gradient-to-br from-amber-50 via-white to-teal-50/60 px-6 pb-5 pt-6">
+              <DialogHeader className="space-y-3">
+                <div className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 sm:flex">
+                  <CheckCircle2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <DialogTitle className="text-xl tracking-tight text-slate-900">
+                    Request submitted
+                  </DialogTitle>
+                  <DialogDescription className="mt-1.5 text-slate-500">
+                    An administrator of {stokvelName} must approve this request.
+                    The invite email will be sent after approval.
+                  </DialogDescription>
+                </div>
+              </DialogHeader>
+            </div>
+            <div className="flex justify-end px-6 py-5">
+              <Button onClick={() => handleClose(false)}>Done</Button>
+            </div>
           </>
         ) : (
           <>

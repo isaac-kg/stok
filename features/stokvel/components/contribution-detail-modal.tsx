@@ -6,6 +6,7 @@ import {
   FileText,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import {
@@ -34,6 +35,8 @@ interface Props {
     status: Exclude<AdminVerificationStatus, "unverified">,
     reason: string,
   ) => Promise<boolean>;
+  onDeleteProof: (proofId: string) => Promise<boolean>;
+  isDeletingProof: boolean;
 }
 
 function formatAmount(amount: number): string {
@@ -87,6 +90,8 @@ export default function ContributionDetailModal({
   isAdmin,
   currentUserId,
   onVerify,
+  onDeleteProof,
+  isDeletingProof,
 }: Props): React.ReactElement {
   const [isReviewing, setIsReviewing] = useState(false);
   const [reviewReason, setReviewReason] = useState("");
@@ -171,10 +176,18 @@ export default function ContributionDetailModal({
             </div>
             <div>
               <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Date paid
+                Date Paid
               </dt>
               <dd className="mt-0.5 text-sm text-slate-800">
                 {formatDate(contribution.paymentDate)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Date Verified
+              </dt>
+              <dd className="mt-0.5 text-sm text-slate-800">
+                {formatDate(contribution.verifiedAt)}
               </dd>
             </div>
           </dl>
@@ -213,7 +226,7 @@ export default function ContributionDetailModal({
                 {contribution.receipts.map((receipt: ContributionReceipt) => (
                   <li
                     key={receipt._id}
-                    className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2.5"
+                    className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2.5"
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <FileText className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -226,6 +239,9 @@ export default function ContributionDetailModal({
                         </p>
                         <p className="truncate text-[11px] text-slate-500">
                           {formatDate(receipt.uploadedAt)}
+                          {receipt.datePaid
+                            ? ` · Paid ${formatDate(receipt.datePaid)}`
+                            : ""}
                           {receipt.uploadedByName
                             ? ` · ${receipt.uploadedByName}`
                             : ""}
@@ -248,6 +264,22 @@ export default function ContributionDetailModal({
                         View
                       </a>
                     </Button>
+                    {receipt.uploadedByUserId === currentUserId &&
+                      (receipt.status === "pending" ||
+                        receipt.status === "rejected") && (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="shrink-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+                          aria-label={`Delete ${receipt.fileName}`}
+                          title="Delete payment proof"
+                          disabled={isDeletingProof}
+                          onClick={() => void onDeleteProof(receipt._id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
                   </li>
                 ))}
               </ul>

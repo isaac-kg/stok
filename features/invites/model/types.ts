@@ -48,3 +48,28 @@ export interface MyInvitesResponse {
     total?: number;
   };
 }
+
+export type SentInviteStatus =
+  | "pending_approval"
+  | "pending"
+  | "accepted"
+  | "declined"
+  | "rejected"
+  | "recalled";
+
+export interface SentInviteItem {
+  _id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  cellNumber: string;
+  status: SentInviteStatus;
+  invitedAt: string;
+  rejectionReason: string | null;
+  stokvel: { _id: string; name: string } | null;
+}
+
+export interface SentInvitesResponse {
+  data: SentInviteItem[];
+  meta: { total: number };
+}

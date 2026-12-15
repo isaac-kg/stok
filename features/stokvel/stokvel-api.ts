@@ -13,14 +13,20 @@ import type {
   StokvelMembersResponse,
   StokvelBankingResponse,
   StokvelBankingDetailsInput,
-  ActiveStokvelCountResponse
+  ActiveStokvelCountResponse,
+  StokvelInviteRequestsResponse,
+  StokvelInvitesResponse,
+  StokvelMemberProfileResponse,
 } from './model/types';
-import type { MyInvitesResponse } from '@/features/invites/model/types';
+import type {
+  MyInvitesResponse,
+  SentInvitesResponse,
+} from '@/features/invites/model/types';
 
 export const stokvelApi = createApi({
   reducerPath: 'stokvelApi',
   baseQuery: apiBaseQuery,
-  tagTypes: ['Stokvel', 'MyInvites'],
+  tagTypes: ['Stokvel', 'MyInvites', 'MySentInvites', 'StokvelInviteRequests', 'StokvelInvites'],
   endpoints: (builder) => ({
     getMyActiveStokvelCount: builder.query<ActiveStokvelCountResponse, void>({
       query: () => ({
@@ -35,6 +41,13 @@ export const stokvelApi = createApi({
         method: 'GET',
       }),
       providesTags: ['MyInvites'],
+    }),
+    getMySentInvites: builder.query<SentInvitesResponse, void>({
+      query: () => ({
+        url: '/users/me/sent-invites',
+        method: 'GET',
+      }),
+      providesTags: ['MySentInvites'],
     }),
     createStokvel: builder.mutation<Stokvel, CreateStokvelRequest>({
       query: (body) => ({
@@ -146,7 +159,7 @@ export const stokvelApi = createApi({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["Stokvel"],
+      invalidatesTags: ["Stokvel", "StokvelInviteRequests", "StokvelInvites", "MySentInvites"],
     }),
 
     getInviteByCode: builder.query<InviteDetailsResponse, string>({
@@ -180,6 +193,64 @@ export const stokvelApi = createApi({
       }),
     }),
 
+    getStokvelMemberProfile: builder.query<
+      StokvelMemberProfileResponse,
+      { stokvelId: string; memberUserId: string }
+    >({
+      query: ({ stokvelId, memberUserId }) => ({
+        url: `/stokvels/${stokvelId}/members/${memberUserId}/profile`,
+        method: "GET",
+      }),
+    }),
+
+    getPendingStokvelInviteRequests: builder.query<StokvelInviteRequestsResponse, string>({
+      query: (stokvelId) => ({
+        url: `/stokvels/${stokvelId}/invites/pending-approval`,
+        method: "GET",
+      }),
+      providesTags: (_result, _error, stokvelId) => [
+        { type: "StokvelInviteRequests", id: stokvelId },
+      ],
+    }),
+
+    getStokvelInvites: builder.query<
+      StokvelInvitesResponse,
+      { stokvelId: string; page: number; size: number }
+    >({
+      query: ({ stokvelId, page, size }) => ({
+        url: `/stokvels/${stokvelId}/invites`,
+        method: "GET",
+        params: { page, size },
+      }),
+      providesTags: (_result, _error, { stokvelId }) => [
+        { type: "StokvelInvites", id: stokvelId },
+      ],
+    }),
+
+    reviewStokvelInviteRequest: builder.mutation<
+      { success: boolean; inviteStatus: "pending" | "rejected" | "recalled" },
+      | { stokvelId: string; inviteId: string; decision: "approve" }
+      | { stokvelId: string; inviteId: string; decision: "reject"; reason: string }
+      | { stokvelId: string; inviteId: string; decision: "recall" }
+    >({
+      query: (args) => {
+        const { stokvelId, inviteId, decision } = args;
+        return {
+          url: `/stokvels/${stokvelId}/invites/${inviteId}/approval`,
+          method: "PUT",
+          body: {
+            decision,
+            ...(args.decision === "reject" ? { reason: args.reason } : {}),
+          },
+        };
+      },
+      invalidatesTags: (_result, _error, { stokvelId }) => [
+        { type: "StokvelInviteRequests", id: stokvelId },
+        { type: "StokvelInvites", id: stokvelId },
+        "MySentInvites",
+      ],
+    }),
+
     updateInvite: builder.mutation<
       { success: boolean; inviteStatus: "accepted" | "declined" },
       {
@@ -194,7 +265,7 @@ export const stokvelApi = createApi({
         method: "PUT",
         body
       }),
-      invalidatesTags: ["Stokvel", "MyInvites"],
+      invalidatesTags: ["Stokvel", "MyInvites", "MySentInvites"],
     }),
 
     makeUserStokvelAdmin: builder.mutation<{ success: boolean }, { stokvelId: string; userId: string }>({
@@ -219,9 +290,14 @@ export const {
   useGetInviteByCodeQuery,
   useLazyGetInviteByCodeQuery,
   useGetMyInvitesQuery,
+  useGetMySentInvitesQuery,
   useCreateStokvelMutation,
   useGetStokvelMembersQuery,
+  useGetStokvelMemberProfileQuery,
+  useGetPendingStokvelInviteRequestsQuery,
+  useGetStokvelInvitesQuery,
   useCreateStokvelInviteMutation,
+  useReviewStokvelInviteRequestMutation,
   useCreateStokvelConstitutionMutation,
   useUpdateStokvelByIdMutation,
   useUpdateInviteMutation,

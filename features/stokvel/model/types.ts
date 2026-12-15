@@ -109,6 +109,25 @@ export interface StokvelMember {
   }
 }
 
+export interface StokvelMemberProfileResponse {
+  userId: string;
+  profile: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    cellNumber: string;
+    cellNumberVerified: boolean;
+  };
+  role: "administrator" | "member";
+  dateJoined: string;
+  trustScore: number;
+  paymentStats: {
+    missedPayments: number;
+    latePayments: number;
+    onTimePayments: number;
+  };
+}
+
 export interface GetStokvelByIdResponse {
   members: number;
   totalContributions: number;
@@ -120,17 +139,29 @@ export interface GetStokvelByIdResponse {
   stokvel: Stokvel
 }
 
-export interface StokvelInviteResponse {
+interface StokvelInviteResponseBase {
   _id: string;
   firstName: string;
   lastName: string;
   email: string;
   cellNumber: string;
-  inviteCode: string;
   stokvelId: string;
-  inviteAccepted: boolean;
-  userId: string | null;
 }
+
+export interface StokvelInviteSentResponse extends StokvelInviteResponseBase {
+  inviteCode: string;
+  inviteStatus: "pending";
+  requiresApproval: false;
+}
+
+export interface StokvelInviteApprovalResponse extends StokvelInviteResponseBase {
+  inviteStatus: "pending_approval";
+  requiresApproval: true;
+}
+
+export type StokvelInviteResponse =
+  | StokvelInviteSentResponse
+  | StokvelInviteApprovalResponse;
 
 export interface CreateStokvelInviteRequest {
   stokvelId: string;
@@ -138,6 +169,52 @@ export interface CreateStokvelInviteRequest {
   lastName: string;
   email: string;
   cellNumber: string;
+}
+
+export interface StokvelInviteRequest {
+  _id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  cellNumber: string;
+  role: "administrator" | "member";
+  requestedAt: string;
+  requestedBy: {
+    firstName: string;
+    lastName: string;
+  } | null;
+}
+
+export interface StokvelInviteRequestsResponse {
+  data: StokvelInviteRequest[];
+  meta: { total: number };
+}
+
+export interface StokvelInviteListItem {
+  _id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  cellNumber: string;
+  status: "pending_approval" | "pending" | "accepted" | "declined" | "rejected" | "recalled";
+  rejectionReason: string | null;
+  trustScore: number | null;
+  role: "administrator" | "member";
+  invitedAt: string;
+  invitedBy: {
+    firstName: string;
+    lastName: string;
+  } | null;
+}
+
+export interface StokvelInvitesResponse {
+  data: StokvelInviteListItem[];
+  meta: {
+    page: number;
+    size: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 export interface InviteDetailsResponse {

@@ -25,6 +25,9 @@ export interface ContributionReceipt {
   fileName: string;
   url: string;
   uploadedAt: string;
+  datePaid?: string;
+  status: "pending" | "paid" | "overdue" | "rejected";
+  uploadedByUserId: string;
   note?: string | null;
   reviewedAt?: string | null;
   reviewedByName?: string;

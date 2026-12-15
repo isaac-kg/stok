@@ -13,6 +13,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import DatePicker, {
+  toDatePickerValue,
+} from "@/components/shared/date-picker";
 import {
   recordContributionSchema,
   type RecordContributionFormValues,
@@ -40,10 +43,6 @@ function currentPeriodLabel(): string {
   });
 }
 
-function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export default function RecordContributionModal({
   open,
   onOpenChange,
@@ -57,7 +56,7 @@ export default function RecordContributionModal({
     amount:
       defaultAmount != null ? String(defaultAmount) : "",
     periodLabel: currentPeriodLabel(),
-    paymentDate: todayIsoDate(),
+    paymentDate: toDatePickerValue(new Date()),
     reference: "",
   };
 
@@ -71,7 +70,7 @@ export default function RecordContributionModal({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="overflow-visible sm:max-w-md">
         <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-50 via-white to-teal-50/50 px-6 pb-5 pt-6">
           <DialogHeader className="space-y-3">
             <div className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm sm:flex">
@@ -110,7 +109,14 @@ export default function RecordContributionModal({
             handleClose(false);
           }}
         >
-          {({ errors, touched, isSubmitting }) => (
+          {({
+            errors,
+            touched,
+            isSubmitting,
+            values,
+            setFieldValue,
+            setFieldTouched,
+          }) => (
             <Form className="space-y-4 px-6 py-5">
               <div className="space-y-1.5">
                 <Label htmlFor="amount">Amount (R)</Label>
@@ -142,14 +148,27 @@ export default function RecordContributionModal({
 
               <div className="space-y-1.5">
                 <Label htmlFor="paymentDate">Date paid</Label>
-                <Field
-                  as={Input}
+                <DatePicker
                   id="paymentDate"
-                  name="paymentDate"
-                  type="date"
+                  value={values.paymentDate}
+                  onChange={(value) => {
+                    void setFieldValue("paymentDate", value);
+                  }}
+                  onBlur={() => {
+                    void setFieldTouched("paymentDate", true);
+                  }}
+                  required
+                  invalid={Boolean(errors.paymentDate && touched.paymentDate)}
+                  describedBy={
+                    errors.paymentDate && touched.paymentDate
+                      ? "paymentDate-error"
+                      : undefined
+                  }
                 />
                 {errors.paymentDate && touched.paymentDate && (
-                  <p className="text-sm text-destructive">{errors.paymentDate}</p>
+                  <p id="paymentDate-error" className="text-sm text-destructive">
+                    {errors.paymentDate}
+                  </p>
                 )}
               </div>
 
