@@ -11,11 +11,7 @@ const levelConfig = {
 };
 
 export function getReputationLevel(score: number): string | undefined {
-  if (score >= 90) return 'Elite';
-  if (score >= 75) return 'Excellent';
-  if (score >= 60) return 'Trusted';
-  if (score >= 40) return 'Building';
-  return 'New';
+  return "Trust Score"
 }
 
 interface ReputationBadgeProps {

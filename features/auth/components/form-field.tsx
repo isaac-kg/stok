@@ -32,10 +32,15 @@ export function FormField({ name, label, type = 'text', placeholder }: FormField
           className={`${hasError ? 'border-destructive' : ''} ${type === 'password' ? 'pr-8' : ''}`}
         />
         {type === 'password' && (
-          <Button variant="transparent" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 -mr-2" onClick={(e) => {
-            e.preventDefault();
-            setShowPassword(!showPassword);
-          }}>
+          <Button
+            type="button"
+            variant="transparent"
+            size="icon"
+            className="absolute right-2 top-1/2 -translate-y-1/2 -mr-2"
+            onClick={() => {
+              setShowPassword(!showPassword);
+            }}
+          >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </Button>
         )}
